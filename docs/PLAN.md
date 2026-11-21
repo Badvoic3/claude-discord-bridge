@@ -93,7 +93,7 @@ Costs of Rust here: toolchain not installed yet, slower compile/iterate loop, Di
 
 ## 3. Safety design (this bot can delete things)
 
-1. **Least-privilege bot permissions** — never Administrator. Invite with: View Channels, Manage Channels, Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Manage Messages, Add Reactions, Embed Links, Attach Files. Add Manage Roles only in Phase 2.
+1. **Least-privilege bot permissions** — never Administrator. Invite with: View Channels, Manage Channels, Manage Threads, Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Manage Messages, Add Reactions, Embed Links, Attach Files. Add Manage Roles only in Phase 2.
 2. **Guild allowlist** — `DISCORD_ALLOWED_GUILDS` env; every tool rejects other guild IDs.
 3. **Destructive tools are explicit** — MCP annotations `destructiveHint: true` (Claude Code then prompts), plus a required `confirm: true` argument and optional `DISCORD_READ_ONLY=1` mode that doesn't register write tools.
 4. **Audit trail** — every mutating call sends `X-Audit-Log-Reason: "via Claude MCP: <reason>"` so actions show in Discord's audit log.
@@ -104,7 +104,7 @@ Costs of Rust here: toolchain not installed yet, slower compile/iterate loop, Di
 
 ## 4. Tool surface
 
-### Phase 1 (MVP)
+### Phase 1 (MVP) — done, 16 tools (incl. forum editing: edit_forum, edit_thread, list_forum_posts)
 | Tool | Notes |
 |---|---|
 | `list_guilds` | Guilds the bot is in (filtered by allowlist) |
