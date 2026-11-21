@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+
+# Secrets — never commit the bot token
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
