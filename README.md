@@ -49,13 +49,47 @@ Tags can be given by name (case-insensitive) or by ID.
 
 ### 1. Create the bot (one time)
 
-1. Open https://discord.com/developers/applications, click **New Application**, then go to **Bot** and click **Reset Token**. Copy the token.
-2. On the same **Bot** page, turn on **Message Content Intent**. Without it, `read_messages` returns empty text.
-3. Go to **OAuth2 → URL Generator**, tick the scope `bot`, and tick these permissions:
-   View Channels, Manage Channels, Manage Threads, Send Messages, Send Messages in Threads, Create Public Threads, Create Private Threads, Read Message History, Manage Messages, Add Reactions, Embed Links.
-   Manage Threads is needed to pin, lock, or archive posts, to edit other people's posts and tags, and to apply moderated tags.
-   Open the generated URL and invite the bot to a **test server** first.
-4. In Discord, open **Settings → Advanced** and turn on **Developer Mode**. Then right-click your server and choose **Copy Server ID**.
+1. Open https://discord.com/developers/applications and click **New Application**.
+2. Go to **Bot** and click **Reset Token**. Copy the token into `.env` (see step 2 below).
+3. On the same **Bot** page, turn on **Message Content Intent**. Without it, `read_messages` returns empty text.
+4. In Discord, open **Settings → Advanced** and turn on **Developer Mode**. Then right-click your server and choose **Copy Server ID**. This goes in `DISCORD_ALLOWED_GUILDS`.
+
+### Invite the bot to your server
+
+You need the **Manage Server** permission on the server you're adding it to. If you created the server, you have it.
+
+1. In the Developer Portal, open **General Information** and copy the **Application ID**.
+2. Open this link in your browser, with `YOUR_APP_ID` replaced by that ID:
+
+   ```
+   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot&permissions=395137084496
+   ```
+
+3. Pick your server from the dropdown, click **Continue**, review the permissions, and click **Authorize**. Use a **test server** first.
+4. The bot appears in the server's member list. It shows as offline, which is normal: it only talks to Discord's REST API and never stays connected.
+
+`395137084496` grants exactly these permissions:
+- View Channels
+- Manage Channels
+- Manage Threads
+- Send Messages
+- Send Messages in Threads
+- Create Public Threads
+- Create Private Threads
+- Read Message History
+- Manage Messages
+- Add Reactions
+- Embed Links
+
+Manage Threads is needed to pin, lock, or archive posts, to edit other people's posts and tags, and to apply moderated tags.
+
+To build the link by hand instead, go to **OAuth2 → URL Generator**, tick the `bot` scope and the permissions above, then open the generated URL.
+
+**Keep others from adding your bot.** On the **Installation** page, set **Install Link** to *None*. Then on the **Bot** page, turn off **Public Bot**. Your own invite link keeps working.
+
+**Already invited it without Manage Threads?** Open the invite link again. Discord updates the bot's role permissions; you don't need to kick it first.
+
+**Channel overrides still apply.** If a channel or category denies the bot's role a permission, tools fail there with "missing a Discord permission". Fix the override, or give the bot's role access to that channel.
 
 ### 2. Build
 
@@ -75,9 +109,15 @@ Then edit `.env` to set `DISCORD_TOKEN` and `DISCORD_ALLOWED_GUILDS`. The server
 
 ### 3. Add to Claude Code
 
+Run this from the project where you want Claude to have Discord access:
+
 ```bash
-claude mcp add discord --scope user -- node /absolute/path/to/claude-discord-bridge/dist/index.js
+claude mcp add discord -- node /absolute/path/to/claude-discord-bridge/dist/index.js
 ```
+
+This uses the default `local` scope: the server is available only in that folder, and only to you. Other projects don't load it, so they spend no tokens on it. Repeat the command in each project that needs Discord.
+
+If you want it in every project, add `--scope user` instead. Each session then costs about 230 tokens even if it never uses Discord, or about 4,700 if Claude Code isn't deferring MCP tools.
 
 For Claude Desktop, add this to `claude_desktop_config.json`:
 
