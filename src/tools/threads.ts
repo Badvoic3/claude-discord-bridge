@@ -2,6 +2,7 @@ import {
   type APIChannel,
   ChannelFlags,
   ChannelType,
+  PermissionFlagsBits as P,
   type RESTPostAPIChannelThreadsJSONBody,
   type RESTPostAPIGuildForumThreadsJSONBody,
   Routes,
@@ -33,8 +34,15 @@ export const createThread = defineTool({
     reason,
   },
   kind: "write",
-  async run(args, { rest, guards, channels }) {
+  async run(args, { rest, guards, channels, access }) {
     const parent = await guards.fetchAllowedChannel(args.channel_id);
+    const guildId = await guards.assertChannel(args.channel_id);
+    const needed = isForum(parent)
+      ? P.ViewChannel | P.SendMessages
+      : args.private
+        ? P.ViewChannel | P.CreatePrivateThreads
+        : P.ViewChannel | P.CreatePublicThreads;
+    await access.require(guildId, parent.id, needed, isForum(parent) ? "post in that forum" : "create threads there");
     const auto_archive_duration = AUTO_ARCHIVE[args.auto_archive];
     const opts = { reason: auditReason(args.reason) };
     let thread: APIChannel;

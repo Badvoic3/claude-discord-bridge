@@ -17,3 +17,6 @@ npm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# Members and talk channels added from Discord
+.data/

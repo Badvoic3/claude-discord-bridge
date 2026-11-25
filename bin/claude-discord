@@ -1,0 +1,60 @@
+#!/bin/sh
+# Start an interactive Claude Code session in the current folder that receives
+# Discord messages addressed to the bot (mentions, replies to it, DMs).
+#
+# Usage: /path/to/claude-discord-bridge/bin/claude-discord [claude options...]
+#
+# The channel server is passed with --mcp-config for this session only, so
+# ordinary Claude sessions never connect to the Discord gateway.
+set -eu
+
+BRIDGE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+SERVER="$BRIDGE_DIR/dist/index.js"
+NODE_BIN=$(command -v node || true)
+
+if [ -z "$NODE_BIN" ]; then
+  echo "claude-discord: node not found on PATH" >&2
+  exit 1
+fi
+if [ ! -f "$SERVER" ]; then
+  echo "claude-discord: $SERVER not found. Run 'npm run build' in $BRIDGE_DIR first." >&2
+  exit 1
+fi
+if ! command -v claude >/dev/null 2>&1; then
+  echo "claude-discord: claude (Claude Code CLI) not found on PATH" >&2
+  exit 1
+fi
+
+CONFIG_DIR="${TMPDIR:-/tmp}/claude-discord-bridge"
+mkdir -p "$CONFIG_DIR"
+CONFIG="$CONFIG_DIR/channel.mcp.json"
+
+# JSON-escape backslashes and quotes in the paths.
+esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+cat > "$CONFIG" <<EOF
+{
+  "mcpServers": {
+    "discord-channel": {
+      "command": "$(esc "$NODE_BIN")",
+      "args": ["$(esc "$SERVER")", "--channel"]
+    }
+  }
+}
+EOF
+
+# Members can talk to this session, so changes on this machine must keep asking
+# an owner. Force the default permission mode unless the user chose one.
+MODE_ARGS="--permission-mode default"
+for arg in "$@"; do
+  case "$arg" in
+    --permission-mode|--permission-mode=*|--dangerously-skip-permissions|--allow-dangerously-skip-permissions)
+      MODE_ARGS=""
+      echo "claude-discord: warning: you set a permission mode yourself. If it auto-approves edits or commands," >&2
+      echo "  Discord members could change files on this machine without your consent." >&2
+      ;;
+  esac
+done
+
+# User options first: --mcp-config and the channel flag take several values each.
+# shellcheck disable=SC2086
+exec claude "$@" $MODE_ARGS --mcp-config "$CONFIG" --dangerously-load-development-channels server:discord-channel

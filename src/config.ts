@@ -8,6 +8,8 @@ export interface Config {
   /** Guild IDs the bot may act in, or "all" when DISCORD_ALLOWED_GUILDS="*". */
   allowedGuilds: ReadonlySet<string> | "all";
   readOnly: boolean;
+  /** Members may attach local files only from inside this folder. Defaults to the working directory. */
+  filesRoot?: string;
 }
 
 const SNOWFLAKE = /^\d{17,20}$/;
@@ -64,5 +66,6 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
 
   const readOnly = ["1", "true", "yes"].includes((DISCORD_READ_ONLY ?? "").trim().toLowerCase());
 
-  return { token: DISCORD_TOKEN.replace(/^Bot\s+/i, ""), allowedGuilds, readOnly };
+  const filesRoot = env.DISCORD_FILES_ROOT?.trim() || undefined;
+  return { token: DISCORD_TOKEN.replace(/^Bot\s+/i, ""), allowedGuilds, readOnly, ...(filesRoot && { filesRoot }) };
 }

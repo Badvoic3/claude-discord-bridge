@@ -2,6 +2,7 @@ import {
   type APIChannel,
   ChannelType,
   type GuildChannelType,
+  PermissionFlagsBits as P,
   type RESTPatchAPIChannelJSONBody,
   type RESTPostAPIGuildChannelJSONBody,
   Routes,
@@ -38,9 +39,9 @@ export const listChannels = defineTool({
   description: "List all channels in a server, grouped by category, with IDs, types, and topics.",
   input: { guild_id: id("Server (guild)") },
   kind: "read",
-  async run({ guild_id }, { rest, guards, channels }) {
+  async run({ guild_id }, { rest, guards, channels, access }) {
     guards.assertGuild(guild_id);
-    const list = await guildChannels(rest, guild_id);
+    const list = await access.visible(guild_id, await guildChannels(rest, guild_id));
     for (const c of list) channels.remember(c as unknown as APIChannel);
     return formatChannelList(list);
   },
@@ -57,10 +58,10 @@ export const findChannel = defineTool({
     type: creatableType.optional().describe("Only return channels of this type"),
   },
   kind: "read",
-  async run({ guild_id, query, type }, { rest, guards, channels }) {
+  async run({ guild_id, query, type }, { rest, guards, channels, access }) {
     guards.assertGuild(guild_id);
     const q = query.replace(/^#/, "").toLowerCase();
-    const all = await guildChannels(rest, guild_id);
+    const all = await access.visible(guild_id, await guildChannels(rest, guild_id));
     for (const c of all) channels.remember(c as unknown as APIChannel);
     const pool = type ? all.filter((c) => c.type === CREATABLE_TYPES[type]) : all;
     const exact = pool.filter((c) => c.name.toLowerCase() === q);
@@ -84,8 +85,9 @@ export const getChannel = defineTool({
     "Get details of one channel, thread, or forum post: type, category, topic, slowmode, position. For forums also tags and defaults; for posts their applied tags and pinned/locked/archived state.",
   input: { channel_id: id("Channel") },
   kind: "read",
-  async run({ channel_id }, { guards, channels }) {
+  async run({ channel_id }, { guards, channels, access }) {
     const channel = await guards.fetchAllowedChannel(channel_id);
+    await access.require(await guards.assertChannel(channel_id), channel_id, P.ViewChannel, "see that channel");
     if (isThread(channel) && channel.applied_tags?.length && channel.parent_id) {
       const parent = await channels.fetch(channel.parent_id);
       if (isForum(parent)) return formatChannel(channel, tagNameMap(parent));
@@ -111,11 +113,12 @@ export const createChannel = defineTool({
     reason,
   },
   kind: "write",
-  async run(args, { rest, guards, channels }) {
+  async run(args, { rest, guards, channels, access }) {
     guards.assertGuild(args.guild_id);
     if (args.type === "category" && args.parent_id) {
       throw new ToolError("A category cannot have a parent_id.");
     }
+    await access.require(args.guild_id, args.parent_id ?? null, P.ManageChannels, "create channels");
     const body: RESTPostAPIGuildChannelJSONBody = {
       name: args.name,
       type: CREATABLE_TYPES[args.type],
@@ -150,8 +153,10 @@ export const editChannel = defineTool({
     reason,
   },
   kind: "write",
-  async run(args, { rest, guards, channels }) {
-    await guards.assertChannel(args.channel_id);
+  async run(args, { rest, guards, channels, access }) {
+    const guildId = await guards.assertChannel(args.channel_id);
+    await access.require(guildId, args.channel_id, P.ManageChannels, "edit that channel");
+    if (args.parent_id) await access.require(guildId, args.parent_id, P.ManageChannels, "move channels into that category");
     const body: RESTPatchAPIChannelJSONBody = {
       ...(args.name !== undefined && { name: args.name }),
       ...(args.topic !== undefined && { topic: args.topic }),
@@ -177,8 +182,10 @@ export const deleteChannel = defineTool({
     "Permanently delete a channel, category, or thread and all its messages. Cannot be undone. Deleting a category leaves its channels uncategorized. Requires confirm: true.",
   input: { channel_id: id("Channel"), confirm, reason },
   kind: "destructive",
-  async run({ channel_id, confirm, reason }, { rest, guards, channels }) {
+  async run({ channel_id, confirm, reason }, { rest, guards, channels, access }) {
     const channel = await guards.fetchAllowedChannel(channel_id);
+    const needed = isThread(channel) ? P.ManageThreads : P.ManageChannels;
+    await access.require(await guards.assertChannel(channel_id), channel_id, needed, "delete that channel");
     const label = `#${"name" in channel ? channel.name : channel_id} (${typeName(channel.type)}, id ${channel_id})`;
     assertConfirmed(confirm, `delete ${label}`);
     await rest.delete(Routes.channel(channel_id), { reason: auditReason(reason) });

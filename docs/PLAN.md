@@ -120,10 +120,11 @@ Costs of Rust here: toolchain not installed yet, slower compile/iterate loop, Di
 | `create_thread` | from a message or standalone |
 | `find_channel` | resolve by name — saves Claude from listing everything |
 
-### Phase 2
-Roles (`list/create/assign/remove_role`), members lookup, pins, file upload, webhooks, scheduled events, channel permission overwrites, bulk delete, MCP **resources** (guild structure as `discord://guild/{id}`).
+### Phase 2 — done, 57 tools
+Files and photos (path / URL / text), image embeds, polls, stickers, `view_attachment`, editing attachments, bulk delete, crosspost, DMs, pins, webhooks (tokens hidden and guarded), roles (create/edit/delete/assign with hierarchy checks), channel permission overwrites, members (get/search/list, nicknames), moderation (timeout/kick/ban/unban), invites, scheduled events, emojis, server info, audit log.
+Left: MCP **resources** (guild structure as `discord://guild/{id}`), stickers upload, automod rules.
 
-### Phase 3 (optional, approach C/D)
+### Phase 3 — channel bridge done (mentions → Claude Code session via channels, reply tool, permission relay)
 Gateway connection, event buffer, `get_new_messages` / `wait_for_reply`, Streamable HTTP transport, run as daemon.
 
 ---

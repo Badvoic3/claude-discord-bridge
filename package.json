@@ -1,14 +1,16 @@
 {
   "name": "claude-discord-bridge",
-  "version": "0.1.0",
-  "description": "MCP server that lets Claude manage a Discord server",
+  "version": "0.4.0",
+  "description": "MCP server that lets Claude manage a Discord server, and talk to Claude Code from Discord",
   "type": "module",
   "private": true,
   "bin": {
-    "claude-discord-bridge": "dist/index.js"
+    "claude-discord-bridge": "dist/index.js",
+    "claude-discord": "bin/claude-discord"
   },
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "engines": {
     "node": ">=22"
@@ -22,6 +24,7 @@
   },
   "dependencies": {
     "@discordjs/rest": "^2.6.3",
+    "@discordjs/ws": "^2.0.4",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "discord-api-types": "^0.38.60",
     "zod": "^4.6.7"

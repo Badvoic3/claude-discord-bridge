@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { baseConfig, C1, C2, connect, defaultRest, discordError, G1, G2, M1, textChannel } from "./helpers.js";
 
 describe("tool registry", () => {
-  it("registers all 16 tools with safety annotations", async () => {
+  it("registers all 57 tools with safety annotations", async () => {
     const { client } = await connect(defaultRest());
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(57);
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(byName.delete_channel?.annotations?.destructiveHint).toBe(true);
     expect(byName.delete_message?.annotations?.destructiveHint).toBe(true);
@@ -16,8 +16,10 @@ describe("tool registry", () => {
 
   it("exposes only read tools in read-only mode", async () => {
     const { client } = await connect(defaultRest(), { ...baseConfig, readOnly: true });
-    const names = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(names).toEqual(["find_channel", "get_channel", "list_channels", "list_forum_posts", "list_guilds", "read_messages"]);
+    const tools = (await client.listTools()).tools;
+    expect(tools.length).toBe(19);
+    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(["list_guilds", "read_messages", "view_attachment", "read_audit_log", "list_members"]));
   });
 });
 

@@ -8,6 +8,7 @@ import {
   ChannelFlags,
   ChannelType,
   ForumLayoutType,
+  PermissionFlagsBits as P,
   type RESTGetAPIChannelThreadsArchivedPublicResult,
   type RESTPatchAPIChannelForumTagJSONBody,
   type RESTPatchAPIChannelJSONBody,
@@ -114,8 +115,9 @@ export const editForum = defineTool({
     reason,
   },
   kind: "write",
-  async run(args, { rest, guards, channels }) {
+  async run(args, { rest, guards, channels, access }) {
     const forum = requireForum(await guards.fetchAllowedChannel(args.channel_id));
+    await access.require(await guards.assertChannel(args.channel_id), forum.id, P.ManageChannels, "change that forum");
     const body: RESTPatchAPIChannelJSONBody = {};
 
     if (args.name !== undefined) body.name = args.name;
@@ -208,9 +210,10 @@ export const listForumPosts = defineTool({
     limit: z.number().int().min(1).max(100).default(25).describe("Max posts to return (default 25)"),
   },
   kind: "read",
-  async run({ channel_id, include_archived, limit }, { rest, guards }) {
+  async run({ channel_id, include_archived, limit }, { rest, guards, access }) {
     const forum = requireForum(await guards.fetchAllowedChannel(channel_id));
     const guildId = await guards.assertChannel(channel_id); // cached by the fetch above
+    await access.require(guildId, forum.id, P.ViewChannel | P.ReadMessageHistory, "read that forum");
     // Discord has no "active threads in channel" route; filter the guild-wide list.
     const active = (await rest.get(Routes.guildActiveThreads(guildId))) as APIThreadList;
     const posts = active.threads.filter((t) => "parent_id" in t && t.parent_id === forum.id) as APIThreadChannel[];
@@ -274,9 +277,19 @@ export const editThread = defineTool({
   },
   kind: "write",
   async run(args, ctx) {
-    const { rest, guards, channels } = ctx;
+    const { rest, guards, channels, access } = ctx;
     const thread = await guards.fetchAllowedChannel(args.channel_id);
     if (!isThread(thread)) throw new ToolError(`Channel ${thread.id} is not a thread or forum post.`);
+
+    // Members need Manage Threads, except that a post's own author may rename it,
+    // retag it, and archive it, as in Discord itself.
+    const actor = access.actor;
+    const authorOnlyFields =
+      args.pinned === undefined && args.locked === undefined && args.slowmode_seconds === undefined && args.invitable === undefined;
+    const isAuthor = actor.kind === "member" && thread.owner_id === actor.id;
+    if (!(isAuthor && authorOnlyFields)) {
+      await access.require(await guards.assertChannel(thread.id), thread.id, P.ViewChannel | P.ManageThreads, "manage that thread");
+    }
 
     const needsForum = args.tags !== undefined || args.pinned !== undefined;
     const forum = needsForum ? await parentForum(thread, ctx) : null;
