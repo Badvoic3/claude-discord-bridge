@@ -4,7 +4,7 @@ An MCP server that lets Claude manage a Discord server: channels and their permi
 
 It uses a bot account through Discord's REST API. Only channel mode, the talk-to-Claude feature, keeps a live connection to Discord.
 
-**Status:** Phase 1 tools plus a Discord → Claude Code chat bridge. See [docs/PLAN.md](docs/PLAN.md) for the design and roadmap.
+**Status:** 57 Discord tools plus a Discord → Claude Code chat bridge. The bridge uses Claude Code [channels](https://code.claude.com/docs/en/channels), a research preview that may change. See [docs/PLAN.md](docs/PLAN.md) for the design and roadmap.
 
 ## Tools
 
@@ -185,7 +185,7 @@ How each rule is enforced:
 
 ### Commands (owners only)
 
-Send these by mentioning the bot (`@Claude_mcp !allow @alice`), in a DM, or plainly in a talk channel.
+Send these by mentioning the bot (`@YourBot !allow @alice`), in a DM, or plainly in a talk channel.
 
 | Command | Does |
 |---|---|
@@ -220,7 +220,7 @@ From the project folder you want Claude to work in:
 
 Claude Code asks you to confirm loading a development channel. Choose **I am using this for local development**. The startup banner then says messages from `server:discord-channel` will be delivered to this session.
 
-Then mention the bot on Discord, for example `@Claude_mcp what's in this repo?`.
+Then mention the bot on Discord, for example `@YourBot what's in this repo?`.
 
 The launcher passes the channel server to this one session with `--mcp-config`, so your other Claude sessions never connect to Discord's gateway or take your mentions. Any extra options are passed to `claude`, for example `bin/claude-discord --model opus`. It needs an interactive terminal: channels don't work with `claude -p`.
 

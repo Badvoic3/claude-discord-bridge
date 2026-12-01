@@ -2,12 +2,10 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { ALL_PERMISSIONS, applyOverwrites, computeBasePermissions } from "../src/channel/permissions.js";
 import {
-  BOT,
   chatRest,
   connectChannel,
   EVERYONE_PERMS,
   from,
-  lastDm,
   MEMBER,
   message,
   MOD_ROLE,

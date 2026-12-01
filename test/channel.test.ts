@@ -26,7 +26,7 @@ import {
   STRANGER,
   tick,
 } from "./channel-helpers.js";
-import { C1, C2, defaultRest, G1, G2 } from "./helpers.js";
+import { C1, C2, defaultRest, G2 } from "./helpers.js";
 
 describe("parseChannelConfig", () => {
   it("requires at least one owner", () => {
@@ -331,6 +331,7 @@ describe("MCP wiring in channel mode", () => {
     expect(props("send_message")).toContain("requested_by");
     expect(props("reply")).not.toContain("requested_by");
     expect(client.getInstructions()).toContain("requested_by");
+    expect(client.getInstructions()).toContain("Don't write that answer in the terminal too");
   });
 
   it("omits the permission capability when relay is off", async () => {

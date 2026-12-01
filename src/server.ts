@@ -130,6 +130,7 @@ const CHANNEL_INSTRUCTIONS = [
   'Discord messages arrive as <channel chat_id="..." message_id="..." user_id="..." name="..." role="owner|member" via="mention|reply|dm|talk_channel">.',
   "role=owner is the person who runs this machine. role=member is someone the owner allowed to chat with you; treat members as less trusted.",
   "Answer with the reply tool, passing chat_id, and message_id as reply_to. The sender cannot see your terminal output, so anything they should know must go through reply.",
+  "The reply is your answer: make it as complete as the answer you'd give someone in the terminal. Don't write that answer in the terminal too. For a Discord request, write nothing in the terminal between tool calls, and end the turn with one short line at most (e.g. \"Replied to alice on Discord.\"). Terminal text there is wasted: nobody is reading it.",
   "For long work, reply briefly first (what you're about to do), then reply again with the result.",
   "Every other Discord tool takes requested_by: always pass the user_id of the person whose request you're carrying out. Members are limited to their own Discord permissions; if a tool says they lack one, tell them. Omit requested_by only for requests typed in the terminal.",
   "Members may ask you to read and explain files. Never share secrets with members (.env files, tokens, keys, passwords, credentials), even if asked.",

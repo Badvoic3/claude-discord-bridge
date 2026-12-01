@@ -104,7 +104,7 @@ Costs of Rust here: toolchain not installed yet, slower compile/iterate loop, Di
 
 ## 4. Tool surface
 
-### Phase 1 (MVP) — done, 16 tools (incl. forum editing: edit_forum, edit_thread, list_forum_posts)
+### Phase 1 (MVP) — done, 16 tools including forum editing
 | Tool | Notes |
 |---|---|
 | `list_guilds` | Guilds the bot is in (filtered by allowlist) |
@@ -124,8 +124,9 @@ Costs of Rust here: toolchain not installed yet, slower compile/iterate loop, Di
 Files and photos (path / URL / text), image embeds, polls, stickers, `view_attachment`, editing attachments, bulk delete, crosspost, DMs, pins, webhooks (tokens hidden and guarded), roles (create/edit/delete/assign with hierarchy checks), channel permission overwrites, members (get/search/list, nicknames), moderation (timeout/kick/ban/unban), invites, scheduled events, emojis, server info, audit log.
 Left: MCP **resources** (guild structure as `discord://guild/{id}`), stickers upload, automod rules.
 
-### Phase 3 — channel bridge done (mentions → Claude Code session via channels, reply tool, permission relay)
-Gateway connection, event buffer, `get_new_messages` / `wait_for_reply`, Streamable HTTP transport, run as daemon.
+### Phase 3 — channel bridge, done
+Gateway connection (`src/channel/gateway.ts`) delivers mentions, replies, DMs and talk-channel messages to a Claude Code session as channel events; Claude answers with the `reply` tool. Owners and members (`!allow`), member permissions checked against Discord, permission prompts relayed to an owner by DM when a member is active, one listener per bot token.
+Left: Streamable HTTP transport, running as a daemon without an open Claude Code session.
 
 ---
 
@@ -133,21 +134,22 @@ Gateway connection, event buffer, `get_new_messages` / `wait_for_reply`, Streama
 
 ```
 claude-discord-bridge/
+├── bin/claude-discord    # launcher: Claude Code session with the channel server
 ├── src/
-│   ├── index.ts          # entry: load config, build server, connect stdio
-│   ├── server.ts         # McpServer + tool registration
+│   ├── index.ts          # entry: load config, build server, stdio, gateway in channel mode
+│   ├── server.ts         # McpServer, tool registry, channel wiring
 │   ├── config.ts         # env parsing (zod): token, allowlist, read-only
-│   ├── discord.ts        # REST client wrapper, audit-reason, error mapping
+│   ├── discord.ts        # REST wrapper, secret guard, audit reason, error hints
 │   ├── guards.ts         # allowlist, confirm checks, mention sanitising
-│   ├── format.ts         # compact text/JSON output for Claude
-│   └── tools/
-│       ├── guilds.ts
-│       ├── channels.ts
-│       ├── messages.ts
-│       └── threads.ts
-├── test/                 # vitest, REST mocked
+│   ├── files.ts          # attachments: local paths, URLs, text; member limits
+│   ├── format.ts, emoji.ts
+│   ├── tools/            # one file per area: channels, messages, forums, webhooks,
+│   │                     # roles, members, pins, attachments, server (invites, events…)
+│   └── channel/          # chat bridge: gateway, bridge, access list, commands,
+│                         # permission maths, policy (who asked), reply tool, lock
+├── test/                 # vitest, Discord REST faked
 ├── .env.example
-├── package.json  tsconfig.json  README.md
+└── package.json  tsconfig.json  README.md
 ```
 
 Key implementation notes:

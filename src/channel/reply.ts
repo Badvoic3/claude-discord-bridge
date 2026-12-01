@@ -8,10 +8,10 @@ export const reply = defineTool({
   name: "reply",
   title: "Reply on Discord",
   description:
-    "Reply to a Discord message that reached you as a <channel> event. Pass chat_id and message_id from the tag as chat_id and reply_to. The person only sees what you send here, not your terminal output. Text over 2000 characters is split into several messages.",
+    "Reply to a Discord message that reached you as a <channel> event. Pass chat_id and message_id from the tag as chat_id and reply_to. This is where your full answer goes: the person only sees what you send here, so don't repeat it in the terminal. Text over 2000 characters is split into several messages.",
   input: {
     chat_id: id("chat_id from the <channel> tag"),
-    text: z.string().min(1).max(8000).describe("Reply text (Discord markdown)"),
+    text: z.string().min(1).max(16000).describe("Reply text (Discord markdown), up to 16000 chars"),
     reply_to: id("message_id from the <channel> tag").optional().describe("Message to reply to (threads the reply under it)"),
   },
   kind: "write",
