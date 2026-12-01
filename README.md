@@ -265,3 +265,7 @@ npm run typecheck
 ```
 
 Tests run every tool through a real MCP client against a fake Discord REST layer (`test/helpers.ts`), so they need no token.
+
+## License
+
+[GPL-3.0-or-later](LICENSE). You may use, change and share this project, but if you distribute a modified version, you must release its source under the same license.

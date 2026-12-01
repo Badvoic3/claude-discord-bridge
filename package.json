@@ -2,6 +2,7 @@
   "name": "claude-discord-bridge",
   "version": "0.4.0",
   "description": "MCP server that lets Claude manage a Discord server, and talk to Claude Code from Discord",
+  "license": "GPL-3.0-or-later",
   "keywords": [
     "mcp",
     "model-context-protocol",
